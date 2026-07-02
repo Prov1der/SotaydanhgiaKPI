@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sổ tay điện tử đánh giá, xếp loại viên chức lãnh đạo, quản lý</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --navy:#0f2740;
+  --navy-2:#153a5c;
+  --navy-soft:#e8eef4;
+  --gold:#b8860b;
+  --gold-soft:#f4e8c9;
+  --paper:#f7f5ef;
+  --ink:#1c2530;
+  --ink-soft:#5a6472;
+  --line:#d8dce2;
+  --ok:#1e6b45;
+  --ok-soft:#e3f2e9;
+  --warn:#8a5a00;
+  --warn-soft:#fbeed4;
+  --bad:#9a2b2b;
+  --bad-soft:#f8e2e2;
+  --mid:#2a5788;
+  --mid-soft:#e3ecf5;
+  --radius:10px;
+  --serif: Georgia, 'Times New Roman', 'Noto Serif', serif;
+  --sans: 'Segoe UI', Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:var(--sans);
+  background:var(--paper);
+  color:var(--ink);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--gold-soft);}
+
+/* ===== Top identity bar ===== */
+.gov-strip{
+  background:var(--navy);
+  color:#fff;
+  font-size:12px;
+  letter-spacing:.04em;
+  padding:6px 22px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.gov-strip .left{opacity:.92}
+.gov-strip .right{opacity:.75}
+
+header.app-head{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 60%, #1c4a72 100%);
+  color:#fff;
+  padding:26px 22px 22px;
+  position:relative;
+  overflow:hidden;
+}
+header.app-head::after{
+  content:"";
+  position:absolute; right:-60px; top:-60px; width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle, rgba(184,134,11,.28), transparent 70%);
+}
+.head-inner{max-width:1180px;margin:0 auto;position:relative;z-index:1;}
+.head-eyebrow{
+  font-size:11.5px; text-transform:uppercase; letter-spacing:.14em; color:var(--gold-soft);
+  margin-bottom:8px; font-weight:600;
+}
+h1.head-title{
+  font-family:var(--serif);
+  font-size:clamp(22px,3.2vw,32px);
+  margin:0 0 6px;
+  font-weight:700;
+  letter-spacing:.01em;
+}
+.head-sub{color:#cfe0ef; font-size:14.5px; max-width:760px;}
+.head-meta{
+  display:flex; gap:22px; margin-top:16px; flex-wrap:wrap;
+}
+.head-meta .chip{
+  background:rgba(255,255,255,.09);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:999px;
+  padding:6px 14px;
+  font-size:12.5px;
+  display:flex; align-items:center; gap:6px;
+}
+.head-meta .chip b{color:var(--gold-soft); font-weight:700;}
+
+/* ===== Nav ===== */
+nav.tabs{
+  background:#fff;
+  border-bottom:1px solid var(--line);
+  position:sticky; top:0; z-index:50;
+  box-shadow:0 1px 0 rgba(0,0,0,.04);
+}
+.tabs-inner{
+  max-width:1180px;margin:0 auto;
+  display:flex; gap:2px; overflow-x:auto;
+  padding:0 16px;
+}
+.tab-btn{
+  border:none;background:none;cursor:pointer;
+  padding:15px 16px 13px;
+  font-size:14px; font-weight:600; color:var(--ink-soft);
+  white-space:nowrap;
+  border-bottom:3px solid transparent;
+  font-family:var(--sans);
+}
+.tab-btn:hover{color:var(--navy);}
+.tab-btn.active{color:var(--navy); border-bottom-color:var(--gold);}
+
+main{max-width:1180px;margin:0 auto;padding:26px 20px 80px;}
+.view{display:none;}
+.view.active{display:block; animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+/* ===== Cards / generic ===== */
+.card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:22px 24px;
+  margin-bottom:20px;
+}
+.card h2{
+  font-family:var(--serif);
+  font-size:19px; margin:0 0 4px; color:var(--navy);
+}
+.card h3{font-size:15px;color:var(--navy-2);margin:22px 0 10px;}
+.card .desc{color:var(--ink-soft); font-size:13.5px; margin-bottom:14px;}
+.two-col{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;}
+@media (max-width:860px){.two-col{grid-template-columns:1fr;}}
+
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700;
+}
+.badge.gold{background:var(--gold-soft);color:var(--warn);}
+.badge.navy{background:var(--navy-soft);color:var(--navy);}
+
+ol.legal, ul.plain{padding-left:20px;font-size:13.8px;color:var(--ink);}
+ol.legal li, ul.plain li{margin-bottom:8px;}
+
+.org-chart{
+  display:flex;flex-direction:column;align-items:center;gap:14px;margin:18px 0 6px;
+}
+.org-box{
+  background:var(--navy);color:#fff;padding:12px 22px;border-radius:8px;
+  font-weight:700;font-size:14px;text-align:center;box-shadow:0 3px 10px rgba(15,39,64,.18);
+}
+.org-line{width:2px;height:16px;background:var(--line);}
+.org-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+.org-leaf{
+  background:var(--navy-soft);color:var(--navy-2);border:1px solid #c6d6e6;
+  padding:10px 14px;border-radius:8px;font-size:12.8px;font-weight:600;text-align:center;
+  min-width:140px;
+}
+
+/* ===== Role selector ===== */
+.role-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+@media (max-width:860px){.role-grid{grid-template-columns:repeat(2,1fr);}}
+.role-card{
+  border:2px solid var(--line);border-radius:var(--radius);padding:16px 14px;cursor:pointer;
+  background:#fff; text-align:center; transition:.15s;
+}
+.role-card:hover{border-color:var(--gold);}
+.role-card.sel{border-color:var(--navy);background:var(--navy-soft);}
+.role-card .ico{font-size:26px;margin-bottom:6px;}
+.role-card .ttl{font-weight:700;font-size:13.6px;color:var(--navy);}
+.role-card .sub{font-size:11.6px;color:var(--ink-soft);margin-top:3px;}
+
+.field-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:14px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:12.2px;font-weight:700;color:var(--navy-2);}
+.field input,.field select{
+  border:1px solid var(--line);border-radius:7px;padding:9px 10px;font-size:13.6px;font-family:var(--sans);
+  background:#fff;
+}
+.field input:focus,.field select:focus{outline:2px solid var(--gold);outline-offset:1px;}
+
+.dept-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+.dept-pill{
+  border:1.5px solid var(--line);border-radius:999px;padding:8px 15px;font-size:12.8px;font-weight:600;
+  cursor:pointer;background:#fff;color:var(--ink);
+}
+.dept-pill.sel{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+.btn{
+  border:none;border-radius:7px;padding:10px 16px;font-size:13.4px;font-weight:700;cursor:pointer;
+  font-family:var(--sans);display:inline-flex;align-items:center;gap:7px;
+}
+.btn-primary{background:var(--navy);color:#fff;}
+.btn-primary:hover{background:var(--navy-2);}
+.btn-gold{background:var(--gold);color:#fff;}
+.btn-gold:hover{background:#a37809;}
+.btn-outline{background:#fff;color:var(--navy);border:1.5px solid var(--navy);}
+.btn-outline:hover{background:var(--navy-soft);}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+.btn-ghost:hover{background:#f1f1f1;}
+.btn-danger{background:#fff;color:var(--bad);border:1.5px solid var(--bad);}
+.btn-danger:hover{background:var(--bad-soft);}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:6px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+
+/* ===== Sticky summary ===== */
+.summary-bar{
+  position:sticky; top:53px; z-index:40;
+  background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+  padding:14px 20px; margin-bottom:20px;
+  display:flex; align-items:center; gap:22px; flex-wrap:wrap;
+  box-shadow:0 4px 14px rgba(15,39,64,.06);
+}
+.summary-item{display:flex;flex-direction:column;gap:2px;min-width:90px;}
+.summary-item .lbl{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;}
+.summary-item .val{font-size:20px;font-weight:800;color:var(--navy);font-family:var(--serif);}
+.summary-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;}
+.rating-pill{
+  padding:7px 16px;border-radius:999px;font-weight:800;font-size:13px;
+}
+.rating-xs{background:var(--gold-soft);color:var(--warn);}
+.rating-t{background:var(--ok-soft);color:var(--ok);}
+.rating-h{background:var(--mid-soft);color:var(--mid);}
+.rating-k{background:var(--bad-soft);color:var(--bad);}
+.rating-n{background:#eee;color:#888;}
+
+/* ===== Group A ===== */
+.subgroup-head{
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--navy-soft);border-radius:8px;padding:9px 14px;margin:16px 0 10px;
+}
+.subgroup-head b{color:var(--navy);font-size:13.6px;}
+.subgroup-head .pts{color:var(--navy-2);font-weight:800;font-size:13px;}
+
+table.crit{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:6px;}
+table.crit th{
+  background:var(--navy);color:#fff;text-align:left;padding:9px 10px;font-size:11.6px;
+  text-transform:uppercase;letter-spacing:.03em;font-weight:700;
+}
+table.crit td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+table.crit tr:nth-child(even) td{background:#fafafa;}
+table.crit .num{color:var(--ink-soft);width:26px;}
+table.crit textarea.item-text{
+  width:100%;border:1px solid transparent;border-radius:5px;padding:5px 6px;font-size:12.8px;
+  font-family:var(--sans);resize:vertical;min-height:34px;background:transparent;
+}
+table.crit textarea.item-text:hover, table.crit textarea.item-text:focus{border-color:var(--line);background:#fff;}
+.radio-pair{display:flex;gap:10px;white-space:nowrap;}
+.radio-pair label{display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;}
+input.pt-max, input.pt-score{
+  width:56px;border:1px solid var(--line);border-radius:5px;padding:5px;text-align:center;font-size:12.8px;
+}
+.row-actions{display:flex;gap:5px;}
+.icon-btn{
+  border:1px solid var(--line);background:#fff;border-radius:5px;width:26px;height:26px;
+  cursor:pointer;font-size:13px;color:var(--ink-soft);line-height:1;
+}
+.icon-btn:hover{background:#f1f1f1;color:var(--bad);}
+.add-row-btn{margin-top:6px;}
+
+/* ===== Group B truc ===== */
+.truc-block{
+  border:1px solid var(--line);border-radius:10px;margin-bottom:16px;overflow:hidden;
+}
+.truc-head{
+  background:linear-gradient(90deg,var(--navy),var(--navy-2));
+  color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.truc-head input.truc-name{
+  background:transparent;border:none;color:#fff;font-weight:800;font-size:14.5px;font-family:var(--serif);
+  width:min(520px,60vw);
+}
+.truc-head input.truc-name:focus{outline:1px dashed rgba(255,255,255,.6);}
+.truc-head .truc-meta{display:flex;align-items:center;gap:10px;font-size:12.5px;}
+.truc-head .truc-meta input.truc-max{
+  width:52px;border-radius:5px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);
+  color:#fff;text-align:center;padding:4px;
+}
+.truc-body{padding:14px 16px 16px;background:#fff;}
+.truc-desc{font-size:12.4px;color:var(--ink-soft);margin-bottom:10px;}
+table.task{width:100%;border-collapse:collapse;font-size:12.4px;min-width:900px;}
+table.task th{
+  background:var(--navy-soft);color:var(--navy-2);padding:7px 8px;font-size:11px;text-align:left;
+  border-bottom:2px solid var(--line);text-transform:uppercase;letter-spacing:.02em;
+}
+table.task td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
+.task-wrap{overflow-x:auto;}
+table.task input, table.task select, table.task textarea{
+  width:100%;border:1px solid var(--line);border-radius:5px;padding:5px 6px;font-size:12.2px;font-family:var(--sans);
+}
+table.task textarea{resize:vertical;min-height:32px;}
+table.task input.num-sm{width:56px;padding:5px 4px;text-align:center;}
+.truc-foot{
+  display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:10px;
+  background:var(--paper);border-radius:8px;padding:10px 14px;border:1px dashed var(--line);
+}
+.truc-foot .kpi-vals{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);}
+.truc-foot .kpi-vals b{color:var(--navy);}
+.truc-foot .result{font-weight:800;color:var(--navy);font-size:14.5px;}
+
+.section-total{
+  display:flex;justify-content:flex-end;gap:26px;padding:12px 4px 4px;font-size:14px;flex-wrap:wrap;
+}
+.section-total b{color:var(--navy);font-family:var(--serif);font-size:16px;}
+.warn-note{font-size:11.6px;color:var(--warn);margin-top:4px;}
+
+/* ===== Reference tables ===== */
+table.ref{width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13.4px;}
+table.ref th{background:var(--navy);color:#fff;padding:9px 12px;text-align:left;font-size:12px;}
+table.ref td{padding:8px 12px;border-bottom:1px solid var(--line);}
+table.ref tr:nth-child(even) td{background:#fafafa;}
+.formula-box{
+  background:var(--navy-soft);border-left:4px solid var(--gold);border-radius:6px;
+  padding:12px 16px;font-family:'Cambria Math',var(--serif);font-size:14.5px;color:var(--navy);margin:12px 0;
+}
+
+footer.app-foot{
+  text-align:center;color:var(--ink-soft);font-size:12px;padding:26px 16px 40px;
+}
+
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--navy);color:#fff;padding:11px 20px;border-radius:8px;font-size:13.4px;
+  box-shadow:0 8px 22px rgba(0,0,0,.2); opacity:0; pointer-events:none; transition:.25s; z-index:200;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.empty-hint{
+  text-align:center;padding:50px 20px;color:var(--ink-soft);
+}
+.empty-hint .big{font-size:38px;margin-bottom:10px;}
+
+@media print{
+  .gov-strip,nav.tabs,.summary-actions,.icon-btn,.add-row-btn,.role-grid,.field-row,.dept-row,footer.app-foot,.no-print{display:none !important;}
+  body{background:#fff;}
+  .card{border:none;box-shadow:none;padding:0;}
+  .summary-bar{position:static;box-shadow:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="gov-strip">
+  <div class="left">SỞ Y TẾ TỈNH SƠN LA · TRUNG TÂM BẢO TRỢ XÃ HỘI</div>
+  <div class="right">Độc lập – Tự do – Hạnh phúc</div>
+</div>
+
+<header class="app-head">
+  <div class="head-inner">
+    <div class="head-eyebrow">Sổ tay điện tử · Nội bộ đơn vị</div>
+    <h1 class="head-title">Đánh giá, xếp loại viên chức lãnh đạo, quản lý theo KPI</h1>
+    <div class="head-sub">Áp dụng Danh mục sản phẩm/công việc chuẩn và Khung chấm điểm đánh giá ban hành kèm theo Quyết định của Trung tâm Bảo trợ xã hội tỉnh Sơn La — dùng để tự đánh giá, chấm điểm hằng quý đối với Giám đốc, Phó Giám đốc, Trưởng phòng, Phó Trưởng phòng.</div>
+    <div class="head-meta">
+      <div class="chip">📐 Thang điểm <b>100</b> = Tiêu chí chung <b>30đ</b> + KPI <b>70đ</b></div>
+      <div class="chip">🗓️ Định kỳ <b>hằng quý</b></div>
+      <div class="chip">✏️ Tự do thêm / sửa / xoá khung tiêu chí</div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="tabs-inner" id="tabBar"></div>
+</nav>
+
+<main>
+  <section id="view-home" class="view"></section>
+  <section id="view-form" class="view"></section>
+  <section id="view-kpi" class="view"></section>
+  <section id="view-legal" class="view"></section>
+</main>
+
+<footer class="app-foot">Sổ tay điện tử đánh giá KPI — Trung tâm Bảo trợ xã hội tỉnh Sơn La. Dữ liệu chỉ lưu trong phiên làm việc hiện tại; hãy dùng nút “Lưu bản ghi (.json)” để lưu lại và “Nạp bản ghi” để tiếp tục sau.</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   DỮ LIỆU GỐC
+   Trích từ: (1) Quyết định phê duyệt Danh mục sản phẩm/công việc chuẩn
+   và Khung chấm điểm đánh giá; (2)(3)(4) Mẫu Bản tự đánh giá, xếp loại
+   cá nhân — Giám đốc / Phó Giám đốc / Trưởng phòng, Phó trưởng phòng.
+   Toàn bộ số liệu dưới đây chỉ là GIÁ TRỊ MẶC ĐỊNH — người dùng có
+   quyền thêm, sửa, xoá mọi dòng tiêu chí ngay trên giao diện.
+   ===================================================================== */
+
+const DON_VI = "Trung tâm Bảo trợ xã hội tỉnh Sơn La";
+
+const PHONG_BAN = [
+  "Phòng Hành chính - Tổng hợp",
+  "Phòng Y tế - Phục hồi chức năng",
+  "Phòng Công tác xã hội",
+  "Phòng Quản lý chăm sóc",
+  "Phòng Dinh dưỡng"
+];
+
+const ROLES = {
+  giamdoc:   { key:"giamdoc",   label:"Giám đốc",                         ico:"🏛️", capBoc:"Sở Y tế",      hasDept:false },
+  phogiamdoc:{ key:"phogiamdoc",label:"Phó Giám đốc",                     ico:"🎖️", capBoc:"Giám đốc",     hasDept:false },
+  truongphong:{key:"truongphong",label:"Trưởng phòng",                   ico:"📋", capBoc:"Ban Giám đốc", hasDept:true },
+  phophong:  { key:"phophong",  label:"Phó Trưởng phòng",                 ico:"🗂️", capBoc:"Ban Giám đốc", hasDept:true }
+};
+
+/* ---------------------------------------------------------------------
+   A. NHÓM TIÊU CHÍ CHUNG (30 điểm) — theo Quy định 366-QĐ/TW & Ban
+   Thường vụ Tỉnh uỷ — dùng chung cho cả 4 chức danh.
+   --------------------------------------------------------------------- */
+function defaultGroupA(){
+  return [
+    {
+      group:"Về phẩm chất chính trị, đạo đức, lối sống, thực hiện trách nhiệm nêu gương",
+      groupMax:18,
+      items:[
+        {text:"Tuyệt đối trung thành với Đảng, Tổ quốc và Nhân dân; kiên định chủ nghĩa Mác - Lênin, tư tưởng Hồ Chí Minh, mục tiêu độc lập dân tộc và chủ nghĩa xã hội. Có lập trường, quan điểm, bản lĩnh chính trị vững vàng; kiên quyết bảo vệ nền tảng tư tưởng, Cương lĩnh chính trị, đường lối của Đảng, Hiến pháp, pháp luật của Nhà nước; đấu tranh phản bác các quan điểm sai trái, thù địch.", max:2},
+        {text:"Có tinh thần yêu nước sâu sắc, tận tuỵ phục vụ Nhân dân, sâu sát cơ sở, luôn hành động vì lợi ích của Nhân dân. Đặt lợi ích của Đảng, quốc gia - dân tộc, Nhân dân, tập thể lên trên lợi ích cá nhân.", max:2},
+        {text:"Chấp hành nghiêm chủ trương, đường lối, nghị quyết, chỉ thị, quy định, nguyên tắc tổ chức, kỷ luật của Đảng, nhất là nguyên tắc tập trung dân chủ, tự phê bình và phê bình; chấp hành nghiêm pháp luật của Nhà nước và quy định của cơ quan, đơn vị.", max:2},
+        {text:"Có tinh thần tự giác, trách nhiệm cao trong nghiên cứu, học tập chủ nghĩa Mác - Lênin, tư tưởng Hồ Chí Minh, các nghị quyết, chỉ thị của Đảng và các chương trình bồi dưỡng, cập nhật kiến thức mới nhằm nâng cao trình độ về mọi mặt, đáp ứng yêu cầu, nhiệm vụ.", max:2},
+        {text:"Có phẩm chất đạo đức, lối sống trong sáng, trung thực, khiêm tốn, chân thành, giản dị; cần, kiệm, liêm, chính, chí công vô tư; chấp hành nghiêm quy định về chuẩn mực đạo đức cách mạng của cán bộ, đảng viên, trách nhiệm nêu gương; không vi phạm Quy định về những điều đảng viên không được làm.", max:2},
+        {text:"Không tham vọng quyền lực; không chạy chức, chạy quyền; không tham nhũng, lãng phí, cơ hội, vụ lợi, cục bộ, lợi ích nhóm; không để gia đình, người thân và người khác lợi dụng chức vụ, vị trí công tác để trục lợi. Không có biểu hiện suy thoái về tư tưởng chính trị, đạo đức, lối sống, \"tự diễn biến\", \"tự chuyển hoá\" trong nội bộ.", max:2},
+        {text:"Có uy tín cao, tiêu biểu về phẩm chất đạo đức và phong cách công tác; là trung tâm đoàn kết, thương yêu đồng chí, đồng nghiệp.", max:2},
+        {text:"Có tinh thần chủ động, đổi mới sáng tạo; phấn đấu vì mục tiêu phát triển của cơ quan, đơn vị, đóng góp vào mục tiêu chung của đất nước.", max:2},
+        {text:"Thực hiện việc kê khai và công khai tài sản, thu nhập theo quy định. Báo cáo đầy đủ, trung thực, cung cấp thông tin chính xác, khách quan về những nội dung liên quan đến việc thực hiện chức trách, nhiệm vụ được giao và hoạt động của cơ quan, tổ chức, đơn vị với cấp trên khi được yêu cầu.", max:2},
+      ]
+    },
+    {
+      group:"Tư duy đổi mới, chiến lược, khát vọng cống hiến, dám nghĩ, dám làm",
+      groupMax:4,
+      items:[
+        {text:"Có tư duy đổi mới, tầm nhìn chiến lược, khả năng lãnh đạo, chỉ đạo thích ứng với sự phát triển của thời đại và xu thế toàn cầu hoá; phương pháp làm việc khoa học, nhạy bén chính trị; có năng lực cụ thể hoá trong lãnh đạo, chỉ đạo cơ quan, đơn vị thực hiện và hoàn thành tốt chức năng, nhiệm vụ được giao.", max:1},
+        {text:"Luôn bám sát thực tiễn, có nhiều cách làm hay, sáng tạo, đạt hiệu quả cao trong lãnh đạo, chỉ đạo, tổ chức thực hiện nhiệm vụ; xây dựng cấp uỷ, tổ chức đảng trong sạch, vững mạnh, cơ quan, đơn vị vững mạnh toàn diện.", max:1},
+        {text:"Nói đi đôi với làm, dám nghĩ, dám làm, dám chịu trách nhiệm, dám đột phá vì lợi ích chung. Có khả năng phân tích, dự báo tình hình, phát hiện những khó khăn, bất cập, thời cơ, thuận lợi trong thực tiễn; đề xuất hoặc quyết định những giải pháp phù hợp, kịp thời, hiệu quả.", max:1},
+        {text:"Có khát vọng phấn đấu, cống hiến; có khả năng quy tụ và phát huy được sức mạnh của tập thể, cá nhân trong cơ quan, đơn vị và các cơ quan, đơn vị có liên quan.", max:1},
+      ]
+    },
+    {
+      group:"Về tự phê bình và phê bình, tự soi, tự sửa, khắc phục hạn chế, khuyết điểm",
+      groupMax:8,
+      items:[
+        {text:"Chủ động, nghiêm túc thực hiện tự phê bình và phê bình, có tinh thần cầu thị và tiếp thu phản biện, góp ý.", max:2},
+        {text:"Có kế hoạch rõ ràng và quyết liệt trong khắc phục hạn chế, khuyết điểm đã được chỉ ra.", max:2},
+        {text:"Kết quả khắc phục hoàn thành từ ≥ 80% nội dung, có tiến bộ rõ, được tổ chức đánh giá tốt; không để tái diễn tồn tại.", max:2},
+        {text:"Tự soi, tự sửa trên tinh thần trách nhiệm chính trị cao, không né tránh, không đổ lỗi.", max:2},
+      ]
+    }
+  ];
+}
+
+/* ---------------------------------------------------------------------
+   B. KẾT QUẢ THỰC HIỆN NHIỆM VỤ ĐƯỢC GIAO (KPI — 70 điểm)
+   Mỗi vai trò có Danh mục sản phẩm/công việc chuẩn riêng, được nhóm
+   theo 6 trục theo đúng Khung chấm điểm đã phê duyệt.
+   Mỗi nhiệm vụ: {name, product, qty, freq, heso, A, B, C, D}
+   A/B/C/D để trống (null) — người tự đánh giá tự chấm theo Quy định
+   chấm điểm KPI (xem tab "Quy định chấm điểm KPI").
+   --------------------------------------------------------------------- */
+
+function task(name, product, qty, freq, heso){
+  return {name, product, qty, freq, heso, A:null, B:null, C:null, D:null};
+}
+
+function defaultGroupB(role){
+  if(role === "giamdoc"){
+    return [
+      {name:"Trục (1): Thực hiện nhiệm vụ chính trị, chỉ tiêu kế hoạch", max:20,
+       desc:"Xây dựng, tổ chức thực hiện kế hoạch hoạt động; báo cáo kết quả; chỉ tiêu tiếp nhận đối tượng; chỉ tiêu tài chính, tự chủ; nhiệm vụ đột xuất của Sở Y tế, UBND tỉnh.",
+       items:[
+        task("Xây dựng và tổ chức thực hiện kế hoạch hoạt động của đơn vị","Kế hoạch","1","Hằng quý",2.0),
+        task("Báo cáo kết quả thực hiện nhiệm vụ của đơn vị","Báo cáo","1","Hằng quý",2.0),
+        task("Chỉ đạo thực hiện chỉ tiêu tiếp nhận đối tượng","Báo cáo","1","Hằng quý",2.0),
+        task("Chỉ đạo thực hiện chỉ tiêu tài chính, tự chủ","Báo cáo","1","Hằng quý",2.0),
+        task("Thực hiện nhiệm vụ đột xuất của Sở Y tế, UBND tỉnh","Báo cáo/Hồ sơ","Theo yêu cầu","Theo yêu cầu",2.0),
+       ]},
+      {name:"Trục (2): Công tác lãnh đạo, điều hành, quản trị", max:15,
+       desc:"Chủ trì giao ban, điều hành hoạt động đơn vị; thực hiện quy chế làm việc; kiểm tra, giám sát các phòng chuyên môn; giải quyết vấn đề phát sinh.",
+       items:[
+        task("Chủ trì giao ban, điều hành hoạt động của đơn vị","Kết luận giao ban","3","Hằng tháng",1.5),
+        task("Chỉ đạo thực hiện quy chế làm việc","Báo cáo","1","Hằng quý",1.5),
+        task("Kiểm tra, giám sát hoạt động của các phòng chuyên môn","Biên bản","1","Hằng quý",1.5),
+        task("Giải quyết các vấn đề phát sinh trong hoạt động của đơn vị","Báo cáo","Theo phát sinh","Thường xuyên",1.5),
+       ]},
+      {name:"Trục (3): Quản lý chất lượng, chuyển đổi số, cải cách hành chính", max:10,
+       desc:"Chỉ đạo chuyển đổi số, cải cách hành chính; số hoá hồ sơ điện tử.",
+       items:[
+        task("Chỉ đạo thực hiện công tác chuyển đổi số","Báo cáo","1","Hằng quý",2.0),
+        task("Chỉ đạo số hóa hồ sơ điện tử","Báo cáo","1","Hằng quý",2.0),
+        task("Chỉ đạo công tác cải cách hành chính","Báo cáo","1","Hằng quý",1.5),
+       ]},
+      {name:"Trục (4): Quản lý nhân lực, đào tạo, nghiên cứu khoa học", max:10,
+       desc:"Công tác tổ chức cán bộ; quy hoạch, bổ nhiệm; đào tạo phát triển nguồn nhân lực; nghiên cứu khoa học, sáng kiến cải tiến kỹ thuật.",
+       items:[
+        task("Công tác tổ chức cán bộ","Hồ sơ","Theo phát sinh","Thường xuyên",1.5),
+        task("Công tác quy hoạch, bổ nhiệm","Hồ sơ","Theo kế hoạch","Theo kế hoạch",2.0),
+        task("Đào tạo phát triển nguồn nhân lực","Kế hoạch/Báo cáo","1","Hằng quý",1.5),
+        task("Nghiên cứu khoa học, sáng kiến cải tiến kỹ thuật","Hồ sơ","1","Theo kế hoạch",1.5),
+       ]},
+      {name:"Trục (5): Kiểm tra, phòng chống tham nhũng, thực hành tiết kiệm chống lãng phí", max:5,
+       desc:"Kiểm tra nội bộ; phòng chống tham nhũng; thực hành tiết kiệm chống lãng phí; giải quyết đơn thư khiếu nại, tố cáo.",
+       items:[
+        task("Kiểm tra nội bộ","Biên bản","1","Hằng quý",1.5),
+        task("Phòng chống tham nhũng","Báo cáo","1","Hằng quý",1.5),
+        task("Thực hành tiết kiệm chống lãng phí","Báo cáo","1","Hằng quý",1.2),
+        task("Giải quyết đơn thư khiếu nại, tố cáo","Hồ sơ/Báo cáo","Theo phát sinh","Thường xuyên",1.5),
+       ]},
+      {name:"Trục (6): Bảo đảm an sinh xã hội, chăm sóc đối tượng", max:10,
+       desc:"Chỉ đạo tiếp nhận, trợ giúp, chi trả chế độ, tư vấn tâm lý, điều trị y tế và phục hồi chức năng cho đối tượng.",
+       items:[
+        task("Chỉ đạo công tác tiếp nhận đối tượng","Báo cáo","1","Hằng quý",1.5),
+        task("Chỉ đạo công tác trợ giúp đối tượng","Báo cáo","Theo phát sinh","Thường xuyên",1.5),
+        task("Chỉ đạo chi trả chế độ cho đối tượng","Báo cáo","1","Hằng quý",2.0),
+        task("Chỉ đạo tư vấn tâm lý","Báo cáo","1","Hằng quý",2.0),
+        task("Chỉ đạo điều trị y tế và phục hồi chức năng","Báo cáo","Theo phát sinh","Thường xuyên",2.0),
+       ]},
+    ];
+  }
+  if(role === "phogiamdoc"){
+    return [
+      {name:"Trục (1): Kết quả thực hiện lĩnh vực được phân công phụ trách", max:25,
+       desc:"Chỉ đạo lĩnh vực phụ trách; theo dõi chỉ tiêu thuộc lĩnh vực phụ trách; thực hiện nhiệm vụ trọng tâm được giao.",
+       items:[
+        task("Chỉ đạo lĩnh vực phụ trách","Báo cáo","1","Hằng quý",2.0),
+        task("Theo dõi chỉ tiêu thuộc lĩnh vực phụ trách","Báo cáo","1","Hằng quý",1.5),
+        task("Thực hiện nhiệm vụ trọng tâm được giao","Báo cáo/Hồ sơ","Theo yêu cầu","Theo yêu cầu",2.0),
+       ]},
+      {name:"Trục (2): Công tác chỉ đạo, điều hành khoa/phòng thuộc lĩnh vực phụ trách", max:15,
+       desc:"Giao ban, kiểm tra phòng chuyên môn; giải quyết khó khăn, vướng mắc; điều hành hoạt động chuyên môn thuộc lĩnh vực.",
+       items:[
+        task("Giao ban, kiểm tra các phòng chuyên môn","Kết luận giao ban/Biên bản","3","Hằng tháng",1.5),
+        task("Giải quyết khó khăn, vướng mắc","Báo cáo","Theo phát sinh","Thường xuyên",1.5),
+        task("Điều hành hoạt động chuyên môn thuộc lĩnh vực","Báo cáo","1","Hằng quý",2.0),
+        task("Chỉ đạo thực hiện nhiệm vụ chuyên môn theo kế hoạch được giao","Báo cáo","1","Hằng quý",1.5),
+       ]},
+      {name:"Trục (3): Chất lượng, cải tiến, chuyển đổi số", max:10,
+       desc:"Chỉ đạo chuyển đổi số, số hoá hồ sơ đối tượng, cải tiến quy trình.",
+       items:[
+        task("Chỉ đạo cải tiến chất lượng thực hiện nhiệm vụ","Kế hoạch/Báo cáo","1","Hằng quý",1.5),
+        task("Chỉ đạo chuyển đổi số","Báo cáo","1","Hằng quý",1.5),
+        task("Chỉ đạo số hóa hồ sơ đối tượng","Báo cáo","1","Hằng quý",1.5),
+       ]},
+      {name:"Trục (4): Đào tạo, nghiên cứu khoa học, phát triển nhân lực", max:5,
+       desc:"Đào tạo liên tục; nghiên cứu khoa học; sáng kiến.",
+       items:[
+        task("Đào tạo liên tục","Báo cáo","1","Hằng quý",1.2),
+        task("Nghiên cứu khoa học và sáng kiến","Hồ sơ","1","Theo kế hoạch",1.5),
+        task("Phát triển nguồn nhân lực","Kế hoạch/Báo cáo","1","Hằng quý",1.5),
+       ]},
+      {name:"Trục (5): Kiểm tra, giám sát, giải quyết tồn tại", max:5,
+       desc:"Kiểm tra phòng chuyên môn; khắc phục tồn tại; giám sát thực hiện quy chế.",
+       items:[
+        task("Kiểm tra phòng chuyên môn","Biên bản","1","Hằng quý",1.5),
+        task("Khắc phục tồn tại","Báo cáo","1","Hằng quý",1.5),
+        task("Giám sát thực hiện quy chế","Biên bản","1","Hằng quý",1.5),
+       ]},
+      {name:"Trục (6): Bảo đảm an sinh xã hội, chăm sóc đối tượng", max:10,
+       desc:"Chăm sóc, nuôi dưỡng đối tượng; tổ chức hoạt động trợ giúp đối tượng; bảo đảm an toàn, vệ sinh, phòng dịch.",
+       items:[
+        task("Chỉ đạo công tác chăm sóc, nuôi dưỡng đối tượng","Báo cáo","1","Hằng quý",2.0),
+        task("Chỉ đạo các hoạt động trợ giúp đối tượng","Báo cáo","1","Hằng quý",1.5),
+        task("Chỉ đạo công tác đảm bảo an toàn vệ sinh thực phẩm","Báo cáo","Theo phát sinh","Thường xuyên",1.5),
+        task("Chỉ đạo công tác vệ sinh, phòng chống dịch bệnh","Báo cáo","Theo phát sinh","Thường xuyên",2.0),
+       ]},
+    ];
+  }
+  // truongphong & phophong dùng chung khung
+  return [
+    {name:"Trục (1): Hoàn thành nhiệm vụ tham mưu quản lý", max:25,
+     desc:"Xây dựng kế hoạch công tác; báo cáo định kỳ, đột xuất; tham mưu văn bản quản lý; theo dõi thực hiện chỉ tiêu; kiểm tra chuyên đề.",
+     items:[
+      task("Xây dựng kế hoạch công tác","Kế hoạch","1","Hằng quý",1.5),
+      task("Báo cáo định kỳ, đột xuất","Báo cáo","3","Hằng tháng",1.2),
+      task("Tham mưu văn bản quản lý","Tờ trình/Văn bản","3","Hằng quý",1.5),
+      task("Theo dõi thực hiện chỉ tiêu được giao","Báo cáo","1","Hằng quý",1.5),
+      task("Kiểm tra chuyên đề thuộc lĩnh vực phụ trách","Biên bản","1","Hằng quý",1.5),
+     ]},
+    {name:"Trục (2): Cải cách hành chính, quản trị", max:10,
+     desc:"Cải tiến quy trình công tác; khắc phục tồn tại sau kiểm tra.",
+     items:[
+      task("Cải tiến quy trình công tác","Kế hoạch","1","Hằng quý",1.5),
+      task("Khắc phục tồn tại sau kiểm tra","Báo cáo","1","Hằng quý",1.5),
+     ]},
+    {name:"Trục (3): Chuyển đổi số, công nghệ thông tin", max:10,
+     desc:"Thực hiện công tác chuyển đổi số; số hoá hồ sơ tài liệu; quản lý dữ liệu trên phần mềm; đề xuất giải pháp chuyển đổi số.",
+     items:[
+      task("Thực hiện công tác chuyển đổi số","Báo cáo","1","Hằng quý",1.2),
+      task("Số hóa hồ sơ tài liệu","Báo cáo","1","Hằng quý",1.5),
+      task("Quản lý dữ liệu trên phần mềm","Báo cáo","1","Hằng quý",1.2),
+      task("Đề xuất giải pháp chuyển đổi số","Đề xuất","1","Hằng quý",1.5),
+     ]},
+    {name:"Trục (4): Quản lý nhân lực, đào tạo, nghiên cứu khoa học", max:10,
+     desc:"Phân công nhiệm vụ viên chức; đào tạo, bồi dưỡng viên chức; đánh giá viên chức; đề tài nghiên cứu hoặc sáng kiến.",
+     items:[
+      task("Phân công nhiệm vụ viên chức","Kế hoạch","1","Hằng quý",1.2),
+      task("Đào tạo, bồi dưỡng viên chức","Báo cáo","1","Hằng quý",1.2),
+      task("Đánh giá viên chức","Hồ sơ","1","Hằng quý",1.5),
+      task("Đề tài nghiên cứu hoặc sáng kiến","Hồ sơ","1","Theo kế hoạch",2.0),
+     ]},
+    {name:"Trục (5): Chất lượng phục vụ nội bộ", max:5,
+     desc:"Phối hợp với các phòng chuyên môn; giải quyết kiến nghị, phản ánh.",
+     items:[
+      task("Phối hợp với các phòng chuyên môn","Báo cáo","1","Hằng quý",1.2),
+      task("Giải quyết kiến nghị, phản ánh","Báo cáo","Theo phát sinh","Thường xuyên",1.2),
+     ]},
+    {name:"Trục (6): Kiểm tra, giám sát, quản trị rủi ro", max:10,
+     desc:"Kiểm tra thực hiện quy chế; thực hành tiết kiệm chống lãng phí; công tác phòng chống tham nhũng; PCCC và an toàn lao động.",
+     items:[
+      task("Kiểm tra thực hiện quy chế","Biên bản","1","Hằng quý",1.5),
+      task("Thực hành tiết kiệm chống lãng phí","Báo cáo","1","Hằng quý",1.2),
+      task("Công tác phòng chống tham nhũng","Báo cáo","1","Hằng quý",1.5),
+      task("PCCC và an toàn lao động","Biên bản","1","Hằng quý",1.2),
+     ]},
+  ];
+}
+
+/* ---------------------------------------------------------------------
+   QUY ĐỊNH CHẤM ĐIỂM KPI HẰNG QUÝ (dùng cho tab tham chiếu + dropdown)
+   --------------------------------------------------------------------- */
+const KPI_A_LEVELS = [
+  {label:"Hoàn thành từ 100% trở lên", value:100},
+  {label:"Hoàn thành từ 90% đến dưới 100%", value:90},
+  {label:"Hoàn thành từ 80% đến dưới 90%", value:80},
+  {label:"Hoàn thành từ 70% đến dưới 80%", value:70},
+  {label:"Hoàn thành dưới 70%", value:50},
+  {label:"Không hoàn thành", value:0},
+];
+const KPI_B_LEVELS = [
+  {label:"Được phê duyệt ngay / không sai sót chuyên môn nghiêm trọng", value:100},
+  {label:"Chỉnh sửa dưới 02 lần / có sai sót nhưng khắc phục được", value:75},
+  {label:"Chỉnh sửa từ 03 lần trở lên / sai sót ảnh hưởng hoạt động của phòng", value:50},
+  {label:"Không đạt yêu cầu phải làm lại / sai phạm nghiêm trọng bị xử lý", value:0},
+];
+const KPI_C_LEVELS = [
+  {label:"Trước hạn hoặc đúng hạn", value:100},
+  {label:"Chậm dưới 03 ngày làm việc", value:75},
+  {label:"Chậm từ 03 - 07 ngày làm việc", value:50},
+  {label:"Chậm trên 07 ngày làm việc", value:0},
+];
+const KPI_D_LEVELS = [
+  {label:"Điều hành tốt, hoàn thành nhiệm vụ tập thể, không có tồn tại", value:100},
+  {label:"Có tồn tại nhỏ nhưng không ảnh hưởng kết quả chung", value:75},
+  {label:"Điều hành còn hạn chế, phải nhắc nhở", value:50},
+  {label:"Để xảy ra mất đoàn kết, sai phạm, không hoàn thành nhiệm vụ", value:0},
+];
+
+const XEP_LOAI_TABLE = [
+  {range:"Từ 90 đến 100", label:"Hoàn thành xuất sắc nhiệm vụ", min:90, max:100.001, cls:"rating-xs"},
+  {range:"Từ 70 đến dưới 90", label:"Hoàn thành tốt nhiệm vụ", min:70, max:90, cls:"rating-t"},
+  {range:"Từ 50 đến dưới 70", label:"Hoàn thành nhiệm vụ", min:50, max:70, cls:"rating-h"},
+  {range:"Dưới 50", label:"Không hoàn thành nhiệm vụ", min:-1, max:50, cls:"rating-k"},
+];
+
+function xepLoai(total){
+  for(const r of XEP_LOAI_TABLE){ if(total >= r.min && total < r.max) return r; }
+  return {range:"—", label:"Chưa chấm điểm", min:0,max:0,cls:"rating-n"};
+}
+
+const CAN_CU_PHAP_LY = [
+  "Hướng dẫn 03-HD/TU ngày 06/6/2026 của Ban Thường vụ Tỉnh ủy về một số nội dung về việc đánh giá định kỳ hằng quý đối với cán bộ lãnh đạo, quản lý các cấp trong hệ thống chính trị tỉnh.",
+  "Hướng dẫn số 01/HD-SYT ngày 10/6/2026 của Sở Y tế tỉnh Sơn La về việc đánh giá, xếp loại mức độ hoàn thành nhiệm vụ hằng quý đối với tập thể, cá nhân thuộc phạm vi quản lý của Sở Y tế.",
+  "Quyết định số 09/2021/QĐ-UBND ngày 26/5/2021 của UBND tỉnh Sơn La về việc ban hành quy định phân cấp quản lý biên chế, cán bộ, công chức, viên chức, lao động hợp đồng trong các cơ quan hành chính, đơn vị sự nghiệp công lập, doanh nghiệp nhà nước trên địa bàn tỉnh Sơn La.",
+  "Quyết định số 767/QĐ-UBND ngày 31/3/2026 của UBND tỉnh Sơn La về việc tổ chức lại; quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Trung tâm Bảo trợ xã hội, trực thuộc Sở Y tế.",
+  "Quyết định phê duyệt Danh mục sản phẩm/công việc chuẩn và Khung chấm điểm đánh giá các chức danh lãnh đạo, quản lý của Trung tâm Bảo trợ xã hội, ngày 15/6/2026 (Điều 1-3)."
+];
+
+</script>
+<script>
+/* =====================================================================
+   ỨNG DỤNG: Sổ tay điện tử đánh giá, xếp loại viên chức lãnh đạo, quản lý
+   ===================================================================== */
+
+const TABS = [
+  {id:"home",  label:"🏠 Trang chủ"},
+  {id:"form",  label:"📝 Bản tự đánh giá"},
+  {id:"kpi",   label:"📐 Quy định chấm điểm KPI"},
+  {id:"legal", label:"📜 Căn cứ pháp lý"},
+];
+
+let state = null;
+
+function freshState(role){
+  return {
+    role: role || null,
+    dept: "",
+    hoTen:"", ngaySinh:"", chucVuDang:"", chucVuCQ:"", chucVuDoanThe:"",
+    donVi: DON_VI,
+    quy:"", nam: "2026",
+    groupA: role ? defaultGroupA() : [],
+    groupB: role ? defaultGroupB(role) : [],
+  };
+}
+
+/* ---------------- boot ---------------- */
+document.addEventListener("DOMContentLoaded", ()=>{
+  state = freshState(null);
+  renderTabs();
+  renderHome();
+  renderKpiRef();
+  renderLegal();
+  renderForm();
+  switchView("home");
+});
+
+function renderTabs(){
+  const bar = document.getElementById("tabBar");
+  bar.innerHTML = TABS.map(t=>`<button class="tab-btn" data-tab="${t.id}" onclick="switchView('${t.id}')">${t.label}</button>`).join("");
+}
+function switchView(id){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+id).classList.add("active");
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.tab===id));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(()=>el.classList.remove("show"), 2600);
+}
+
+/* =====================================================================
+   TRANG CHỦ
+   ===================================================================== */
+function renderHome(){
+  const el = document.getElementById("view-home");
+  el.innerHTML = `
+    <div class="two-col">
+      <div class="card">
+        <span class="badge navy">Giới thiệu</span>
+        <h2 style="margin-top:10px;">Vì sao có sổ tay này?</h2>
+        <p class="desc" style="font-size:14px;color:var(--ink)">
+          Sổ tay điện tử này thể chế hoá cụ thể Danh mục sản phẩm/công việc chuẩn và Khung chấm điểm đánh giá
+          đã được phê duyệt, giúp <b>Giám đốc, Phó Giám đốc, Trưởng phòng, Phó Trưởng phòng</b> của
+          ${DON_VI} tự đánh giá, chấm điểm KPI hằng quý ngay trên trình duyệt — không cần tính tay,
+          không cần dò công thức trên giấy.
+        </p>
+        <h3>Cách tính điểm tổng quát</h3>
+        <ul class="plain">
+          <li><b>Nhóm tiêu chí chung (30 điểm)</b> — phẩm chất chính trị, đạo đức, lối sống, tư duy đổi mới, tự phê bình. Đánh dấu “Đảm bảo / Không đảm bảo” cho từng tiêu chí, điểm tự cộng.</li>
+          <li><b>Kết quả thực hiện nhiệm vụ được giao — KPI (70 điểm)</b> — chia theo 6 trục; mỗi nhiệm vụ được chấm 4 chỉ số <b>A</b> (số lượng), <b>B</b> (chất lượng), <b>C</b> (tiến độ), <b>D</b> (năng lực điều hành) theo thang 0–100, nhân hệ số rồi quy đổi về điểm tối đa của trục.</li>
+          <li><b>Tổng điểm = Nhóm tiêu chí chung + KPI</b>, tối đa 100 điểm, tự động xếp loại theo quy định.</li>
+        </ul>
+        <h3>Bạn có toàn quyền chỉnh sửa khung tiêu chí</h3>
+        <p class="desc" style="font-size:13.6px;">Mọi dòng tiêu chí, nhiệm vụ, điểm tối đa, hệ số… đều có thể <b>thêm mới</b> (nút “+ Thêm dòng”), <b>sửa trực tiếp</b> (bấm vào ô văn bản/số) hoặc <b>xoá</b> (biểu tượng 🗑) ngay trên bảng — phù hợp khi đơn vị điều chỉnh nhiệm vụ theo từng quý.</p>
+      </div>
+      <div class="card">
+        <span class="badge gold">Cơ cấu tổ chức</span>
+        <h2 style="margin-top:10px;">${DON_VI}</h2>
+        <div class="org-chart">
+          <div class="org-box">Ban Giám đốc</div>
+          <div class="org-line"></div>
+          <div class="org-row">
+            ${PHONG_BAN.map(p=>`<div class="org-leaf">${p}</div>`).join("")}
+          </div>
+        </div>
+        <p class="desc" style="margin-top:16px;">Trưởng phòng và Phó Trưởng phòng của cả 5 phòng chuyên môn trên đều dùng chung khung KPI dành cho “Trưởng phòng, Phó trưởng phòng” — chọn phòng ban cụ thể ở bước tạo bản tự đánh giá.</p>
+        <h3>Bắt đầu ngay</h3>
+        <button class="btn btn-primary" onclick="switchView('form')">📝 Tạo bản tự đánh giá →</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hướng dẫn sử dụng nhanh</h2>
+      <div class="field-row" style="margin-top:6px;">
+        ${[
+          ["1","Chọn chức vụ","Chọn Giám đốc / Phó Giám đốc / Trưởng phòng / Phó Trưởng phòng (kèm phòng ban nếu có)."],
+          ["2","Nhập thông tin cá nhân","Họ tên, chức vụ Đảng/chính quyền/đoàn thể, quý, năm đánh giá."],
+          ["3","Tự chấm điểm","Đánh dấu tiêu chí chung & chọn mức A/B/C/D cho từng nhiệm vụ KPI."],
+          ["4","Xuất kết quả","Xuất Word / Excel / PDF hoặc lưu bản ghi .json để tiếp tục sau."],
+        ].map(s=>`
+          <div class="field" style="background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;">
+            <span class="badge navy" style="width:fit-content;">Bước ${s[0]}</span>
+            <b style="font-size:13.4px;margin-top:4px;">${s[1]}</b>
+            <span style="font-size:12.4px;color:var(--ink-soft);">${s[2]}</span>
+          </div>`).join("")}
+      </div>
+    </div>
+  `;
+}
+
+/* =====================================================================
+   TAB: QUY ĐỊNH CHẤM ĐIỂM KPI (tham chiếu, chỉ đọc)
+   ===================================================================== */
+function levelTable(title, code, levels){
+  return `
+    <h3>${title}</h3>
+    <table class="ref"><thead><tr><th>Mức độ</th><th style="width:110px;">Điểm quy đổi</th></tr></thead>
+    <tbody>${levels.map(l=>`<tr><td>${l.label}</td><td><b>${l.value}</b></td></tr>`).join("")}</tbody></table>
+  `;
+}
+function renderKpiRef(){
+  const el = document.getElementById("view-kpi");
+  el.innerHTML = `
+    <div class="card">
+      <span class="badge navy">Quy định chấm điểm KPI hằng quý</span>
+      <h2 style="margin-top:10px;">Cách chấm 4 chỉ số A · B · C · D cho mỗi nhiệm vụ</h2>
+      <p class="desc">Đây là bảng tham chiếu — các mức điểm này đã được nạp sẵn vào ô chọn (dropdown) trong bản tự đánh giá ở tab “Bản tự đánh giá”.</p>
+      ${levelTable("I. KPI A — Số lượng sản phẩm công việc","A", KPI_A_LEVELS)}
+      ${levelTable("II. KPI B — Chất lượng sản phẩm","B", KPI_B_LEVELS)}
+      ${levelTable("III. KPI C — Tiến độ thực hiện","C", KPI_C_LEVELS)}
+      ${levelTable("IV. KPI D — Năng lực lãnh đạo, chỉ đạo, điều hành","D", KPI_D_LEVELS)}
+
+      <h3>V &amp; VI. Công thức tính điểm của từng trục</h3>
+      <div class="formula-box">
+        %A trục = Σ (hệ số × A) / Σ hệ số &nbsp;·&nbsp; tương tự cho %B, %C, %D<br>
+        KPI trục = ( %A + %B + %C + %D ) / 4<br>
+        Điểm đạt được của trục = KPI trục × (Điểm tối đa của trục) / 100
+      </div>
+      <p class="desc">Ví dụ: A = 100; B = 75; C = 100; D = 75 → KPI trục = (100+75+100+75)/4 = 87,5. Nếu trục có điểm tối đa 25 → điểm đạt = 87,5 × 25/100 = 21,88 điểm.</p>
+
+      <h3>VII. Xếp loại cuối quý (áp dụng trên tổng điểm 100)</h3>
+      <table class="ref"><thead><tr><th>Tổng điểm</th><th>Xếp loại</th></tr></thead>
+      <tbody>${XEP_LOAI_TABLE.map(r=>`<tr><td>${r.range}</td><td><span class="rating-pill ${r.cls}" style="padding:4px 12px;">${r.label}</span></td></tr>`).join("")}</tbody></table>
+    </div>
+  `;
+}
+
+/* =====================================================================
+   TAB: CĂN CỨ PHÁP LÝ
+   ===================================================================== */
+function renderLegal(){
+  const el = document.getElementById("view-legal");
+  el.innerHTML = `
+    <div class="card">
+      <span class="badge gold">Căn cứ pháp lý</span>
+      <h2 style="margin-top:10px;">Cơ sở ban hành Danh mục sản phẩm/công việc chuẩn và Khung chấm điểm đánh giá</h2>
+      <ol class="legal">${CAN_CU_PHAP_LY.map(c=>`<li>${c}</li>`).join("")}</ol>
+      <h3>Trách nhiệm thực hiện</h3>
+      <ul class="plain">
+        <li>Danh mục sản phẩm/công việc chuẩn và Khung chấm điểm đánh giá là căn cứ để thực hiện đánh giá, xếp loại định kỳ hằng quý đối với viên chức lãnh đạo, quản lý của ${DON_VI}.</li>
+        <li>Trưởng phòng Hành chính - Tổng hợp và viên chức lãnh đạo, quản lý của Trung tâm chịu trách nhiệm thực hiện đánh giá, xếp loại chấm điểm hằng quý theo đúng khung đã phê duyệt.</li>
+      </ul>
+    </div>
+  `;
+}
+
+/* =====================================================================
+   TAB: BẢN TỰ ĐÁNH GIÁ
+   ===================================================================== */
+function renderForm(){
+  const el = document.getElementById("view-form");
+  el.innerHTML = `
+    <div class="card">
+      <span class="badge navy">Bước 1</span>
+      <h2 style="margin-top:10px;">Chọn chức vụ tự đánh giá</h2>
+      <div class="role-grid" id="roleGrid"></div>
+      <div id="deptWrap" style="display:none;">
+        <h3>Chọn phòng ban</h3>
+        <div class="dept-row" id="deptRow"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Họ và tên</label><input id="f_hoten" placeholder="Nguyễn Văn A"></div>
+        <div class="field"><label>Ngày sinh</label><input id="f_ngaysinh" placeholder="dd/mm/yyyy"></div>
+        <div class="field"><label>Chức vụ Đảng</label><input id="f_dang" placeholder="…"></div>
+        <div class="field"><label>Chức vụ chính quyền</label><input id="f_cq" placeholder="…"></div>
+        <div class="field"><label>Chức vụ đoàn thể</label><input id="f_doanthe" placeholder="…"></div>
+        <div class="field"><label>Quý</label>
+          <select id="f_quy"><option value="">— Chọn quý —</option><option>I</option><option>II</option><option>III</option><option>IV</option></select>
+        </div>
+        <div class="field"><label>Năm</label><input id="f_nam" value="2026"></div>
+      </div>
+    </div>
+    <div id="formBody"></div>
+  `;
+  document.getElementById("roleGrid").innerHTML = Object.values(ROLES).map(r=>`
+    <div class="role-card" data-role="${r.key}" onclick="selectRole('${r.key}')">
+      <div class="ico">${r.ico}</div>
+      <div class="ttl">${r.label}</div>
+      <div class="sub">Cấp trình: ${r.capBoc}</div>
+    </div>`).join("");
+  document.getElementById("deptRow").innerHTML = PHONG_BAN.map(p=>`
+    <div class="dept-pill" data-dept="${p}" onclick="selectDept('${p}')">${p}</div>`).join("");
+
+  ["f_hoten","f_ngaysinh","f_dang","f_cq","f_doanthe","f_quy","f_nam"].forEach(id=>{
+    document.getElementById(id).addEventListener("input", syncPersonalFields);
+    document.getElementById(id).addEventListener("change", syncPersonalFields);
+  });
+  syncFormBody();
+}
+
+function syncPersonalFields(){
+  if(!state) return;
+  state.hoTen = document.getElementById("f_hoten").value;
+  state.ngaySinh = document.getElementById("f_ngaysinh").value;
+  state.chucVuDang = document.getElementById("f_dang").value;
+  state.chucVuCQ = document.getElementById("f_cq").value;
+  state.chucVuDoanThe = document.getElementById("f_doanthe").value;
+  state.quy = document.getElementById("f_quy").value;
+  state.nam = document.getElementById("f_nam").value;
+}
+
+function selectRole(key){
+  const roleDef = ROLES[key];
+  state = Object.assign(freshState(key), {
+    hoTen: state.hoTen, ngaySinh: state.ngaySinh, chucVuDang: state.chucVuDang,
+    chucVuCQ: state.chucVuCQ, chucVuDoanThe: state.chucVuDoanThe, quy: state.quy, nam: state.nam,
+    dept: roleDef.hasDept ? (state.dept||"") : ""
+  });
+  document.querySelectorAll(".role-card").forEach(c=>c.classList.toggle("sel", c.dataset.role===key));
+  document.getElementById("deptWrap").style.display = roleDef.hasDept ? "block" : "none";
+  document.querySelectorAll(".dept-pill").forEach(c=>c.classList.toggle("sel", c.dataset.dept===state.dept));
+  syncFormBody();
+  toast(`Đã nạp khung KPI mặc định cho: ${roleDef.label}`);
+}
+function selectDept(name){
+  state.dept = name;
+  document.querySelectorAll(".dept-pill").forEach(c=>c.classList.toggle("sel", c.dataset.dept===name));
+  syncFormBody();
+}
+
+function syncFormBody(){
+  const wrap = document.getElementById("formBody");
+  if(!state.role){
+    wrap.innerHTML = `<div class="card empty-hint"><div class="big">👆</div>Hãy chọn một chức vụ ở trên để mở bản tự đánh giá tương ứng.</div>`;
+    return;
+  }
+  const roleDef = ROLES[state.role];
+  if(roleDef.hasDept && !state.dept){
+    wrap.innerHTML = `<div class="card empty-hint"><div class="big">🏢</div>Hãy chọn phòng ban để tiếp tục.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <div class="summary-bar" id="summaryBar"></div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <span class="badge navy">A. Nhóm tiêu chí chung</span>
+          <h2 style="margin-top:8px;">Nhóm tiêu chí chung (30 điểm)</h2>
+          <p class="desc">Theo Quy định 366-QĐ/TW của Bộ Chính trị và Quy định của Ban Thường vụ Tỉnh uỷ. Đánh dấu “Đảm bảo” để tính đủ điểm tối đa, “Không đảm bảo” để tính 0 điểm — hoặc tự nhập điểm ở cột cuối nếu cần chấm theo mức độ riêng.</p>
+        </div>
+        <span class="badge gold" id="groupATotalBadge">0 / 30</span>
+      </div>
+      <div id="groupAWrap"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <span class="badge navy">B. Kết quả thực hiện nhiệm vụ</span>
+          <h2 style="margin-top:8px;">Kết quả thực hiện nhiệm vụ được giao — KPI (70 điểm)</h2>
+          <p class="desc">Chọn mức A (số lượng), B (chất lượng), C (tiến độ), D (năng lực điều hành) cho từng nhiệm vụ. Có thể thêm/sửa/xoá nhiệm vụ hoặc cả trục.</p>
+        </div>
+        <span class="badge gold" id="groupBTotalBadge">0 / 70</span>
+      </div>
+      <div id="groupBWrap"></div>
+      <button class="btn btn-outline add-row-btn" onclick="addTruc()">+ Thêm trục mới</button>
+    </div>
+    <div class="card no-print" id="exportCard"></div>
+  `;
+  renderSummaryBar();
+  renderGroupA();
+  renderGroupB();
+  renderExportCard();
+}
+
+/* ---------------- GROUP A rendering & logic ---------------- */
+function scoreOfItem(it){
+  if(typeof it.score === "number") return it.score;
+  if(it.status === "ok") return it.max;
+  if(it.status === "no") return 0;
+  return 0;
+}
+function computeGroupA(){
+  let sum = 0;
+  state.groupA.forEach(sg=> sg.items.forEach(it=> sum += scoreOfItem(it)));
+  return sum;
+}
+function groupAMaxTotal(){
+  let m=0; state.groupA.forEach(sg=>sg.items.forEach(it=>m+=Number(it.max)||0)); return m;
+}
+function renderGroupA(){
+  const wrap = document.getElementById("groupAWrap");
+  wrap.innerHTML = state.groupA.map((sg, si)=>`
+    <div class="subgroup-head">
+      <b><input class="item-text" style="border:none;background:transparent;font-weight:700;color:var(--navy);font-size:13.6px;width:70%;"
+        value="${escAttr(sg.group)}" oninput="editSubGroupName(${si}, this.value)"></b>
+      <span class="pts">${subGroupSum(si)} / <input class="pt-max" style="width:44px;" value="${sg.groupMax}" onchange="editSubGroupMax(${si}, this.value)"> đ</span>
+    </div>
+    <table class="crit">
+      <thead><tr><th style="width:26px;">TT</th><th>Tiêu chí / Nội dung</th><th style="width:150px;">Đánh giá</th><th style="width:70px;">Điểm tối đa</th><th style="width:70px;">Điểm đạt</th><th style="width:50px;"></th></tr></thead>
+      <tbody>
+        ${sg.items.map((it,ii)=>`
+          <tr>
+            <td class="num">${ii+1}</td>
+            <td><textarea class="item-text" oninput="editAItemText(${si},${ii},this.value)">${escHtml(it.text)}</textarea></td>
+            <td>
+              <div class="radio-pair">
+                <label><input type="radio" name="a-${si}-${ii}" ${it.status==="ok"?"checked":""} onchange="setAStatus(${si},${ii},'ok')"> Đảm bảo</label>
+                <label><input type="radio" name="a-${si}-${ii}" ${it.status==="no"?"checked":""} onchange="setAStatus(${si},${ii},'no')"> Không</label>
+              </div>
+            </td>
+            <td><input class="pt-max" value="${it.max}" onchange="editAItemMax(${si},${ii},this.value)"></td>
+            <td><input class="pt-score" value="${scoreOfItem(it)}" onchange="editAItemScore(${si},${ii},this.value)"></td>
+            <td class="row-actions"><button class="icon-btn" title="Xoá tiêu chí" onclick="deleteAItem(${si},${ii})">🗑</button></td>
+          </tr>`).join("")}
+      </tbody>
+    </table>
+    <button class="btn btn-ghost btn-sm add-row-btn" onclick="addAItem(${si})">+ Thêm tiêu chí</button>
+  `).join("") + `<button class="btn btn-outline btn-sm add-row-btn" style="margin-top:12px;" onclick="addSubGroup()">+ Thêm nhóm tiêu chí mới</button>`;
+  updateGroupATotals();
+}
+function subGroupSum(si){
+  return state.groupA[si].items.reduce((s,it)=>s+scoreOfItem(it),0);
+}
+function editSubGroupName(si, v){ state.groupA[si].group = v; }
+function editSubGroupMax(si, v){ state.groupA[si].groupMax = Number(v)||0; updateGroupATotals(); }
+function editAItemText(si,ii,v){ state.groupA[si].items[ii].text = v; }
+function editAItemMax(si,ii,v){
+  const it = state.groupA[si].items[ii];
+  it.max = Number(v)||0;
+  if(it.status==="ok") it.score = it.max;
+  renderGroupA(); updateSummary();
+}
+function editAItemScore(si,ii,v){
+  const it = state.groupA[si].items[ii];
+  it.score = Math.max(0, Number(v)||0);
+  it.status = null;
+  renderGroupA(); updateSummary();
+}
+function setAStatus(si,ii,status){
+  const it = state.groupA[si].items[ii];
+  it.status = status; delete it.score;
+  renderGroupA(); updateSummary();
+}
+function deleteAItem(si,ii){
+  state.groupA[si].items.splice(ii,1);
+  renderGroupA(); updateSummary();
+}
+function addAItem(si){
+  state.groupA[si].items.push({text:"Tiêu chí mới…", max:2, status:null});
+  renderGroupA(); updateSummary();
+}
+function addSubGroup(){
+  state.groupA.push({group:"Nhóm tiêu chí mới", groupMax:0, items:[{text:"Tiêu chí mới…", max:1, status:null}]});
+  renderGroupA(); updateSummary();
+}
+function updateGroupATotals(){
+  const total = computeGroupA();
+  const max = groupAMaxTotal();
+  document.getElementById("groupATotalBadge").textContent = `${round2(total)} / ${max}`;
+}
+
+/* ---------------- GROUP B rendering & logic ---------------- */
+function computeTruc(ti){
+  const truc = state.groupB[ti];
+  let wSum=0, wA=0,wB=0,wC=0,wD=0, anyScored=false;
+  truc.items.forEach(it=>{
+    const h = Number(it.heso)||0;
+    wSum += h;
+    if(it.A!==null && it.A!==undefined){ wA += h*Number(it.A); }
+    if(it.B!==null && it.B!==undefined){ wB += h*Number(it.B); }
+    if(it.C!==null && it.C!==undefined){ wC += h*Number(it.C); }
+    if(it.D!==null && it.D!==undefined){ wD += h*Number(it.D); }
+    if(it.A!==null||it.B!==null||it.C!==null||it.D!==null) anyScored = true;
+  });
+  const pctA = wSum? wA/wSum : 0;
+  const pctB = wSum? wB/wSum : 0;
+  const pctC = wSum? wC/wSum : 0;
+  const pctD = wSum? wD/wSum : 0;
+  const kpi = (pctA+pctB+pctC+pctD)/4;
+  const diemDat = kpi * (Number(truc.max)||0) / 100;
+  return {wSum, pctA,pctB,pctC,pctD, kpi, diemDat, anyScored};
+}
+function computeGroupB(){
+  let sum=0; state.groupB.forEach((_,ti)=> sum += computeTruc(ti).diemDat);
+  return sum;
+}
+function groupBMaxTotal(){
+  return state.groupB.reduce((s,t)=>s+(Number(t.max)||0),0);
+}
+function levelSelect(name, levels, cur, onchange){
+  const opts = [`<option value="" ${cur===null||cur===undefined?"selected":""}>—</option>`]
+    .concat(levels.map(l=>`<option value="${l.value}" ${Number(cur)===l.value?"selected":""}>${l.value} — ${l.label}</option>`));
+  return `<select onchange="${onchange}" title="${name}">${opts.join("")}</select>`;
+}
+function renderGroupB(){
+  const wrap = document.getElementById("groupBWrap");
+  wrap.innerHTML = state.groupB.map((truc, ti)=>{
+    const c = computeTruc(ti);
+    return `
+    <div class="truc-block">
+      <div class="truc-head">
+        <input class="truc-name" value="${escAttr(truc.name)}" oninput="editTrucName(${ti}, this.value)">
+        <div class="truc-meta">
+          <span>Điểm tối đa: <input class="truc-max" value="${truc.max}" onchange="editTrucMax(${ti}, this.value)"></span>
+          <button class="icon-btn" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff;" title="Xoá trục" onclick="deleteTruc(${ti})">🗑</button>
+        </div>
+      </div>
+      <div class="truc-body">
+        <div class="truc-desc">${escHtml(truc.desc||"")}</div>
+        <div class="task-wrap">
+        <table class="task">
+          <thead><tr>
+            <th style="min-width:190px;">Nhiệm vụ</th><th style="min-width:100px;">Sản phẩm</th>
+            <th style="width:70px;">Số lượng</th><th style="width:90px;">Tiến độ</th><th style="width:60px;">Hệ số</th>
+            <th style="min-width:150px;">A · Số lượng</th><th style="min-width:150px;">B · Chất lượng</th>
+            <th style="min-width:150px;">C · Tiến độ</th><th style="min-width:150px;">D · Điều hành</th><th style="width:40px;"></th>
+          </tr></thead>
+          <tbody>
+            ${truc.items.map((it,ii)=>`
+              <tr>
+                <td><textarea oninput="editTaskField(${ti},${ii},'name',this.value)">${escHtml(it.name)}</textarea></td>
+                <td><input value="${escAttr(it.product)}" onchange="editTaskField(${ti},${ii},'product',this.value)"></td>
+                <td><input class="num-sm" value="${escAttr(it.qty)}" onchange="editTaskField(${ti},${ii},'qty',this.value)"></td>
+                <td><input value="${escAttr(it.freq)}" onchange="editTaskField(${ti},${ii},'freq',this.value)"></td>
+                <td><input class="num-sm" value="${it.heso}" onchange="editTaskField(${ti},${ii},'heso',this.value)"></td>
+                <td>${levelSelect("A",KPI_A_LEVELS,it.A,`editTaskScore(${ti},${ii},'A',this.value)`)}</td>
+                <td>${levelSelect("B",KPI_B_LEVELS,it.B,`editTaskScore(${ti},${ii},'B',this.value)`)}</td>
+                <td>${levelSelect("C",KPI_C_LEVELS,it.C,`editTaskScore(${ti},${ii},'C',this.value)`)}</td>
+                <td>${levelSelect("D",KPI_D_LEVELS,it.D,`editTaskScore(${ti},${ii},'D',this.value)`)}</td>
+                <td><button class="icon-btn" title="Xoá nhiệm vụ" onclick="deleteTaskRow(${ti},${ii})">🗑</button></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+        </div>
+        <button class="btn btn-ghost btn-sm add-row-btn" onclick="addTaskRow(${ti})">+ Thêm nhiệm vụ</button>
+        <div class="truc-foot">
+          <div class="kpi-vals">
+            <span>Σ hệ số: <b>${round2(c.wSum)}</b></span>
+            <span>%A: <b>${round2(c.pctA)}</b></span>
+            <span>%B: <b>${round2(c.pctB)}</b></span>
+            <span>%C: <b>${round2(c.pctC)}</b></span>
+            <span>%D: <b>${round2(c.pctD)}</b></span>
+            <span>KPI trục: <b>${round2(c.kpi)}</b></span>
+          </div>
+          <div class="result">Điểm đạt: ${round2(c.diemDat)} / ${truc.max}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  updateGroupBTotals();
+}
+function editTrucName(ti,v){ state.groupB[ti].name = v; }
+function editTrucMax(ti,v){ state.groupB[ti].max = Number(v)||0; renderGroupB(); updateSummary(); }
+function editTaskField(ti,ii,field,v){
+  state.groupB[ti].items[ii][field] = (field==="heso") ? (Number(v)||0) : v;
+  if(field==="heso"){ renderGroupB(); updateSummary(); }
+}
+function editTaskScore(ti,ii,field,v){
+  state.groupB[ti].items[ii][field] = v===""? null : Number(v);
+  renderGroupB(); updateSummary();
+}
+function deleteTaskRow(ti,ii){
+  state.groupB[ti].items.splice(ii,1);
+  renderGroupB(); updateSummary();
+}
+function addTaskRow(ti){
+  state.groupB[ti].items.push(task("Nhiệm vụ mới…","Báo cáo","1","Hằng quý",1.0));
+  renderGroupB(); updateSummary();
+}
+function addTruc(){
+  state.groupB.push({name:`Trục (${state.groupB.length+1}): Trục mới`, max:0, desc:"", items:[task("Nhiệm vụ mới…","Báo cáo","1","Hằng quý",1.0)]});
+  renderGroupB(); updateSummary();
+}
+function deleteTruc(ti){
+  state.groupB.splice(ti,1);
+  renderGroupB(); updateSummary();
+}
+function updateGroupBTotals(){
+  const total = computeGroupB();
+  const max = groupBMaxTotal();
+  document.getElementById("groupBTotalBadge").textContent = `${round2(total)} / ${max}`;
+}
+
+/* ---------------- summary bar ---------------- */
+function renderSummaryBar(){
+  const bar = document.getElementById("summaryBar");
+  bar.innerHTML = `
+    <div class="summary-item"><span class="lbl">Nhóm chung (A)</span><span class="val" id="sumA">0</span></div>
+    <div class="summary-item"><span class="lbl">KPI nhiệm vụ (B)</span><span class="val" id="sumB">0</span></div>
+    <div class="summary-item"><span class="lbl">Tổng điểm</span><span class="val" id="sumTotal">0</span></div>
+    <div class="summary-item"><span class="lbl">Xếp loại</span><span id="sumRating" class="rating-pill rating-n">Chưa chấm điểm</span></div>
+    <div class="summary-actions">
+      <button class="btn btn-ghost btn-sm" onclick="switchView('kpi')">📐 Xem quy định chấm điểm</button>
+      <button class="btn btn-primary btn-sm" onclick="scrollToExport()">⬇ Xuất kết quả</button>
+    </div>
+  `;
+  updateSummary();
+}
+function scrollToExport(){
+  document.getElementById("exportCard")?.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function updateSummary(){
+  if(!state.role) return;
+  const a = computeGroupA();
+  const b = computeGroupB();
+  const total = a+b;
+  const r = xepLoai(total);
+  document.getElementById("sumA") && (document.getElementById("sumA").textContent = round2(a));
+  document.getElementById("sumB") && (document.getElementById("sumB").textContent = round2(b));
+  document.getElementById("sumTotal") && (document.getElementById("sumTotal").textContent = round2(total));
+  const rp = document.getElementById("sumRating");
+  if(rp){ rp.textContent = r.label; rp.className = "rating-pill " + r.cls; }
+  const gab = document.getElementById("groupATotalBadge");
+  if(gab) gab.textContent = `${round2(a)} / ${groupAMaxTotal()}`;
+  const gbb = document.getElementById("groupBTotalBadge");
+  if(gbb) gbb.textContent = `${round2(b)} / ${groupBMaxTotal()}`;
+}
+
+/* =====================================================================
+   EXPORT CARD (JSON / Word / Excel / PDF / In)
+   ===================================================================== */
+function renderExportCard(){
+  const el = document.getElementById("exportCard");
+  el.innerHTML = `
+    <span class="badge navy">Lưu & Xuất kết quả</span>
+    <h2 style="margin-top:10px;">Xuất bản tự đánh giá</h2>
+    <p class="desc">Dữ liệu chỉ tồn tại trong phiên làm việc này. Hãy “Lưu bản ghi” để tiếp tục chỉnh sửa sau, hoặc xuất trực tiếp ra Word/Excel/PDF để nộp/lưu hồ sơ.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="exportWord()">📄 Xuất Word (.doc)</button>
+      <button class="btn btn-primary" onclick="exportExcel()">📊 Xuất Excel (.xlsx)</button>
+      <button class="btn btn-primary" onclick="exportPDF()">🧾 Xuất PDF</button>
+      <button class="btn btn-outline" onclick="window.print()">🖨️ In</button>
+      <button class="btn btn-gold" onclick="saveJSON()">💾 Lưu bản ghi (.json)</button>
+      <label class="btn btn-outline" style="cursor:pointer;">📂 Nạp bản ghi<input type="file" accept=".json" style="display:none;" onchange="loadJSON(event)"></label>
+      <button class="btn btn-danger" onclick="resetForm()">↺ Làm mới bản đánh giá</button>
+    </div>
+  `;
+}
+
+function resetForm(){
+  if(!confirm("Xoá toàn bộ dữ liệu đang nhập và bắt đầu lại?")) return;
+  const role = state.role;
+  state = freshState(role);
+  syncFormBody();
+  toast("Đã làm mới bản tự đánh giá.");
+}
+
+/* ------------- JSON save/load ------------- */
+function saveJSON(){
+  syncPersonalFields();
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  downloadBlob(blob, fileBaseName()+".json");
+  toast("Đã lưu bản ghi .json");
+}
+function loadJSON(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      state = data;
+      renderForm();
+      // restore selections after render
+      if(state.role){
+        document.querySelectorAll(".role-card").forEach(c=>c.classList.toggle("sel", c.dataset.role===state.role));
+        if(ROLES[state.role].hasDept){
+          document.getElementById("deptWrap").style.display="block";
+          document.querySelectorAll(".dept-pill").forEach(c=>c.classList.toggle("sel", c.dataset.dept===state.dept));
+        }
+      }
+      document.getElementById("f_hoten").value = state.hoTen||"";
+      document.getElementById("f_ngaysinh").value = state.ngaySinh||"";
+      document.getElementById("f_dang").value = state.chucVuDang||"";
+      document.getElementById("f_cq").value = state.chucVuCQ||"";
+      document.getElementById("f_doanthe").value = state.chucVuDoanThe||"";
+      document.getElementById("f_quy").value = state.quy||"";
+      document.getElementById("f_nam").value = state.nam||"";
+      syncFormBody();
+      toast("Đã nạp bản ghi thành công.");
+    }catch(err){
+      alert("Không đọc được file .json này: "+err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ------------- helpers ------------- */
+function fileBaseName(){
+  const roleLabel = state.role ? ROLES[state.role].label.replace(/\s+/g,"_") : "ban_tu_danh_gia";
+  const q = state.quy? "Q"+state.quy : "Q_";
+  return `TuDanhGia_${roleLabel}_${q}_${state.nam||""}`.replace(/[^\w\-]/g,"_");
+}
+function round2(n){ return Math.round((Number(n)||0)*100)/100; }
+function escHtml(s){ return String(s??"").replace(/[&<>]/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m])); }
+function escAttr(s){ return String(s??"").replace(/"/g,"&quot;"); }
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+
+/* =====================================================================
+   XUẤT EXCEL (SheetJS)
+   ===================================================================== */
+function exportExcel(){
+  syncPersonalFields();
+  if(typeof XLSX === "undefined"){ alert("Không tải được thư viện xuất Excel. Kiểm tra kết nối mạng rồi thử lại."); return; }
+  const wb = XLSX.utils.book_new();
+
+  const infoRows = [
+    ["BẢN TỰ ĐÁNH GIÁ, XẾP LOẠI CỦA CÁ NHÂN"],
+    [`Quý ${state.quy||"…"}, Năm ${state.nam||"…"}`],
+    [],
+    ["Họ và tên", state.hoTen], ["Ngày sinh", state.ngaySinh],
+    ["Chức vụ Đảng", state.chucVuDang], ["Chức vụ chính quyền", state.chucVuCQ],
+    ["Chức vụ đoàn thể", state.chucVuDoanThe],
+    ["Chức danh tự đánh giá", ROLES[state.role]?.label||""],
+    ["Phòng ban", state.dept||""],
+    ["Đơn vị công tác", state.donVi],
+    [],
+  ];
+  const wsInfo = XLSX.utils.aoa_to_sheet(infoRows);
+  XLSX.utils.book_append_sheet(wb, wsInfo, "Thông tin");
+
+  // Group A sheet
+  const aRows = [["Nhóm","TT","Tiêu chí / Nội dung","Đánh giá","Điểm tối đa","Điểm đạt"]];
+  state.groupA.forEach(sg=> sg.items.forEach((it,ii)=> aRows.push([sg.group, ii+1, it.text, it.status==="ok"?"Đảm bảo":(it.status==="no"?"Không đảm bảo":""), it.max, scoreOfItem(it)])));
+  aRows.push([]); aRows.push(["","","","TỔNG A","",computeGroupA()]);
+  const wsA = XLSX.utils.aoa_to_sheet(aRows);
+  XLSX.utils.book_append_sheet(wb, wsA, "A. Tieu chi chung");
+
+  // Group B sheet
+  const bRows = [["Trục","Nhiệm vụ","Sản phẩm","Số lượng","Tiến độ","Hệ số","A","B","C","D"]];
+  state.groupB.forEach(truc=>{
+    truc.items.forEach(it=> bRows.push([truc.name, it.name, it.product, it.qty, it.freq, it.heso, it.A??"", it.B??"", it.C??"", it.D??""]));
+    const c = computeTruc(state.groupB.indexOf(truc));
+    bRows.push(["", "TỔNG "+truc.name, "", "", "", "", `%A=${round2(c.pctA)}`,`%B=${round2(c.pctB)}`,`%C=${round2(c.pctC)}`,`%D=${round2(c.pctD)}`]);
+    bRows.push(["", `KPI trục = ${round2(c.kpi)}  →  Điểm đạt = ${round2(c.diemDat)} / ${truc.max}`]);
+    bRows.push([]);
+  });
+  bRows.push(["","TỔNG B (KPI)","","","","","","","",computeGroupB()]);
+  const wsB = XLSX.utils.aoa_to_sheet(bRows);
+  XLSX.utils.book_append_sheet(wb, wsB, "B. KPI nhiem vu");
+
+  // Summary
+  const a=computeGroupA(), b=computeGroupB(), total=a+b, r = xepLoai(total);
+  const sRows = [
+    ["TỔNG HỢP KẾT QUẢ TỰ ĐÁNH GIÁ"],
+    ["Nhóm tiêu chí chung (A)", round2(a), "/ 30"],
+    ["Kết quả thực hiện nhiệm vụ - KPI (B)", round2(b), "/ 70"],
+    ["TỔNG ĐIỂM (A+B)", round2(total), "/ 100"],
+    ["XẾP LOẠI", r.label],
+  ];
+  const wsS = XLSX.utils.aoa_to_sheet(sRows);
+  XLSX.utils.book_append_sheet(wb, wsS, "Tong hop");
+
+  XLSX.writeFile(wb, fileBaseName()+".xlsx");
+  toast("Đã xuất file Excel.");
+}
+
+/* =====================================================================
+   XUẤT PDF (jsPDF + autotable)
+   ===================================================================== */
+function exportPDF(){
+  syncPersonalFields();
+  if(typeof window.jspdf === "undefined"){ alert("Không tải được thư viện xuất PDF. Bạn có thể dùng nút In → Lưu thành PDF."); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:"pt", format:"a4"});
+  const marginX = 40; let y = 46;
+
+  doc.setFont("helvetica","bold"); doc.setFontSize(13);
+  doc.text("BẢN TỰ ĐÁNH GIÁ, XẾP LOẠI CỦA CÁ NHÂN", marginX, y); y+=16;
+  doc.setFont("helvetica","normal"); doc.setFontSize(10);
+  doc.text(`Quý ${state.quy||"…"}, Năm ${state.nam||"…"}  ·  Chức danh: ${ROLES[state.role]?.label||""}${state.dept? " — "+state.dept:""}`, marginX, y); y+=14;
+  doc.text(`Họ và tên: ${state.hoTen||"…………………"}    Đơn vị: ${state.donVi}`, marginX, y); y+=18;
+
+  doc.autoTable({
+    startY:y, margin:{left:marginX,right:marginX}, styles:{fontSize:8, cellPadding:3},
+    headStyles:{fillColor:[15,39,64]},
+    head:[["TT","Tiêu chí","Đánh giá","Tối đa","Đạt"]],
+    body: state.groupA.flatMap(sg=> sg.items.map((it,ii)=>[ii+1, `${sg.group} — ${it.text}`, it.status==="ok"?"Đảm bảo":(it.status==="no"?"Không":""), it.max, scoreOfItem(it)])),
+    foot:[["","","TỔNG A", groupAMaxTotal(), round2(computeGroupA())]],
+  });
+  y = doc.lastAutoTable.finalY + 16;
+
+  state.groupB.forEach((truc,ti)=>{
+    if(y > 720){ doc.addPage(); y = 46; }
+    doc.setFont("helvetica","bold"); doc.setFontSize(10);
+    doc.text(truc.name+`  (tối đa ${truc.max}đ)`, marginX, y); y+=6;
+    doc.autoTable({
+      startY:y+4, margin:{left:marginX,right:marginX}, styles:{fontSize:7.5, cellPadding:2.6},
+      headStyles:{fillColor:[42,87,136]},
+      head:[["Nhiệm vụ","Sản phẩm","SL","Tiến độ","Hệ số","A","B","C","D"]],
+      body: truc.items.map(it=>[it.name,it.product,it.qty,it.freq,it.heso,it.A??"",it.B??"",it.C??"",it.D??""]),
+    });
+    y = doc.lastAutoTable.finalY;
+    const c = computeTruc(ti);
+    doc.setFont("helvetica","normal"); doc.setFontSize(8.5);
+    doc.text(`KPI trục = ${round2(c.kpi)}   →   Điểm đạt = ${round2(c.diemDat)} / ${truc.max}`, marginX, y+12);
+    y += 26;
+  });
+
+  if(y>700){ doc.addPage(); y=46; }
+  const a=computeGroupA(), b=computeGroupB(), total=a+b, r=xepLoai(total);
+  doc.setFont("helvetica","bold"); doc.setFontSize(11);
+  doc.text(`TỔNG ĐIỂM: ${round2(total)} / 100   (A=${round2(a)} + B=${round2(b)})`, marginX, y); y+=16;
+  doc.text(`XẾP LOẠI: ${r.label}`, marginX, y);
+
+  doc.save(fileBaseName()+".pdf");
+  toast("Đã xuất file PDF.");
+}
+
+/* =====================================================================
+   XUẤT WORD — dùng gói HTML tương thích Word (mở trực tiếp bằng MS Word)
+   ===================================================================== */
+function exportWord(){
+  syncPersonalFields();
+  const a=computeGroupA(), b=computeGroupB(), total=a+b, r=xepLoai(total);
+  const roleLabel = ROLES[state.role]?.label || "";
+
+  const aRowsHtml = state.groupA.map(sg=>{
+    const head = `<tr><td colspan="5" style="background:#e8eef4;font-weight:bold;padding:6px;">${escHtml(sg.group)} (${sg.groupMax} điểm)</td></tr>`;
+    const rows = sg.items.map((it,ii)=>`
+      <tr>
+        <td style="padding:5px;text-align:center;">${ii+1}</td>
+        <td style="padding:5px;">${escHtml(it.text)}</td>
+        <td style="padding:5px;text-align:center;">${it.status==="ok"?"Đảm bảo":(it.status==="no"?"Không đảm bảo":"—")}</td>
+        <td style="padding:5px;text-align:center;">${it.max}</td>
+        <td style="padding:5px;text-align:center;">${scoreOfItem(it)}</td>
+      </tr>`).join("");
+    return head+rows;
+  }).join("");
+
+  const bBlocksHtml = state.groupB.map((truc,ti)=>{
+    const c = computeTruc(ti);
+    const rows = truc.items.map(it=>`
+      <tr>
+        <td style="padding:5px;">${escHtml(it.name)}</td>
+        <td style="padding:5px;">${escHtml(it.product)}</td>
+        <td style="padding:5px;text-align:center;">${escHtml(String(it.qty))}</td>
+        <td style="padding:5px;text-align:center;">${escHtml(it.freq)}</td>
+        <td style="padding:5px;text-align:center;">${it.heso}</td>
+        <td style="padding:5px;text-align:center;">${it.A??""}</td>
+        <td style="padding:5px;text-align:center;">${it.B??""}</td>
+        <td style="padding:5px;text-align:center;">${it.C??""}</td>
+        <td style="padding:5px;text-align:center;">${it.D??""}</td>
+      </tr>`).join("");
+    return `
+      <p style="font-weight:bold;color:#0f2740;margin:14px 0 4px;">${escHtml(truc.name)} — Điểm tối đa: ${truc.max}</p>
+      <p style="font-size:11px;color:#555;margin:0 0 6px;">${escHtml(truc.desc||"")}</p>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;" border="1">
+        <thead><tr style="background:#2a5788;color:#fff;">
+          <th style="padding:5px;">Nhiệm vụ</th><th style="padding:5px;">Sản phẩm</th><th style="padding:5px;">SL</th>
+          <th style="padding:5px;">Tiến độ</th><th style="padding:5px;">Hệ số</th>
+          <th style="padding:5px;">A</th><th style="padding:5px;">B</th><th style="padding:5px;">C</th><th style="padding:5px;">D</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p style="font-size:11.5px;margin:4px 0 0;"><b>KPI trục = ${round2(c.kpi)}</b> &nbsp;→&nbsp; <b>Điểm đạt = ${round2(c.diemDat)} / ${truc.max}</b></p>
+    `;
+  }).join("");
+
+  const html = `
+  <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+  <head><meta charset="utf-8">
+  <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+  <style>
+    body{font-family:Calibri, Arial, sans-serif;color:#1c2530;}
+    table{border-collapse:collapse;}
+    td,th{border:1px solid #999;}
+    h1{font-size:16px;text-align:center;color:#0f2740;}
+    h2{font-size:13px;text-align:center;margin-top:0;}
+  </style></head>
+  <body>
+    <table style="width:100%;border:none;margin-bottom:14px;"><tr>
+      <td style="border:none;width:50%;text-align:center;font-size:11px;">SỞ Y TẾ TỈNH SƠN LA<br><b>TRUNG TÂM BẢO TRỢ XÃ HỘI</b></td>
+      <td style="border:none;width:50%;text-align:center;font-size:11px;"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br>Độc lập - Tự do - Hạnh phúc</td>
+    </tr></table>
+    <h1>BẢN TỰ ĐÁNH GIÁ, XẾP LOẠI CỦA CÁ NHÂN</h1>
+    <h2>Quý ${escHtml(state.quy)||"…"}, Năm ${escHtml(state.nam)||"…"}</h2>
+    <p><b>Họ và tên:</b> ${escHtml(state.hoTen)||"…………………………."} &nbsp;&nbsp; <b>Ngày sinh:</b> ${escHtml(state.ngaySinh)||"……………"}</p>
+    <p><b>Chức vụ Đảng:</b> ${escHtml(state.chucVuDang)||"……"} &nbsp;&nbsp; <b>Chức vụ chính quyền:</b> ${escHtml(state.chucVuCQ)||roleLabel} &nbsp;&nbsp; <b>Chức vụ đoàn thể:</b> ${escHtml(state.chucVuDoanThe)||"……"}</p>
+    <p><b>Chức danh tự đánh giá:</b> ${escHtml(roleLabel)}${state.dept? " — "+escHtml(state.dept):""} &nbsp;&nbsp; <b>Đơn vị công tác:</b> ${escHtml(state.donVi)}</p>
+
+    <h2 style="text-align:left;color:#0f2740;">A. NHÓM TIÊU CHÍ CHUNG (30 ĐIỂM)</h2>
+    <table style="width:100%;font-size:11px;" border="1">
+      <thead><tr style="background:#0f2740;color:#fff;">
+        <th style="padding:5px;width:26px;">TT</th><th style="padding:5px;">Tiêu chí / Nội dung</th>
+        <th style="padding:5px;width:100px;">Đánh giá</th><th style="padding:5px;width:60px;">Tối đa</th><th style="padding:5px;width:60px;">Đạt</th>
+      </tr></thead>
+      <tbody>${aRowsHtml}</tbody>
+      <tfoot><tr style="font-weight:bold;background:#f4e8c9;"><td colspan="3" style="padding:5px;">TỔNG (A)</td><td style="padding:5px;text-align:center;">${groupAMaxTotal()}</td><td style="padding:5px;text-align:center;">${round2(a)}</td></tr></tfoot>
+    </table>
+
+    <h2 style="text-align:left;color:#0f2740;margin-top:18px;">B. KẾT QUẢ THỰC HIỆN NHIỆM VỤ ĐƯỢC GIAO — KPI (70 ĐIỂM)</h2>
+    ${bBlocksHtml}
+    <p style="font-weight:bold;">TỔNG (B) = ${round2(b)} / ${groupBMaxTotal()}</p>
+
+    <table style="width:60%;margin-top:16px;font-size:12.5px;" border="1">
+      <tr><td style="padding:6px;"><b>Nhóm tiêu chí chung (A)</b></td><td style="padding:6px;text-align:center;">${round2(a)} / 30</td></tr>
+      <tr><td style="padding:6px;"><b>Kết quả thực hiện nhiệm vụ (B)</b></td><td style="padding:6px;text-align:center;">${round2(b)} / 70</td></tr>
+      <tr style="background:#f4e8c9;"><td style="padding:6px;"><b>TỔNG ĐIỂM (A+B)</b></td><td style="padding:6px;text-align:center;"><b>${round2(total)} / 100</b></td></tr>
+      <tr><td style="padding:6px;"><b>XẾP LOẠI</b></td><td style="padding:6px;text-align:center;"><b>${escHtml(r.label)}</b></td></tr>
+    </table>
+
+    <table style="width:100%;border:none;margin-top:36px;"><tr>
+      <td style="border:none;width:50%;"></td>
+      <td style="border:none;width:50%;text-align:center;">Ngày ...... tháng ...... năm ${escHtml(state.nam)||"…"}<br><b>NGƯỜI TỰ ĐÁNH GIÁ</b><br><i>(Ký, ghi rõ họ tên)</i></td>
+    </tr></table>
+  </body></html>`;
+
+  const blob = new Blob(['\ufeff', html], {type:"application/msword"});
+  downloadBlob(blob, fileBaseName()+".doc");
+  toast("Đã xuất file Word — mở bằng Microsoft Word / LibreOffice Writer.");
+}
+
+</script>
+</body>
+</html>
